@@ -58,7 +58,7 @@ def sample(P_num, n_samples, **kwargs):
     P_col = P_grid.sum(axis=1)
 
     # Randomly sample values along x
-    idx = _gendist(P_col, n_samples)
+    idx = _gendist(P_col, n_samples, rng=rng)
     x0 = Xr(tmp_axes[0])[idx]
 
     # Randomly sample values along y
