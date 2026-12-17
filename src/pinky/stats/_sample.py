@@ -63,9 +63,9 @@ def sample(P_num, n_samples, **kwargs):
 
     # Randomly sample values along y
     try:
-        y_indices = [_gendist(np.squeeze(P(tmp_axes[1], Xf(i))), 1) for i in x0]
+        y_indices = [_gendist(np.squeeze(P(tmp_axes[1], Xf(i))), 1, rng=rng) for i in x0]
     except:
-        y_indices = _gendist(P(tmp_axes[1], Xf(x0)), 1)
+        y_indices = _gendist(P(tmp_axes[1], Xf(x0)), 1, rng=rng)
 
     y0 = Yr(tmp_axes[1])[np.squeeze(y_indices)]
 
