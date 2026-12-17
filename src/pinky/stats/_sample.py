@@ -58,16 +58,16 @@ def sample(P_num, n_samples, **kwargs):
     P_col = P_grid.sum(axis=1)
 
     # Randomly sample values along x
-    idx = _gendist(P_col, n_samples, rng=rng)
-    x0 = Xr(tmp_axes[0])[idx]
+    x_indices = _gendist(P_col, n_samples, rng=rng)
+    x0 = Xr(tmp_axes[0])[x_indices]
 
     # Randomly sample values along y
     try:
-        idx = [_gendist(np.squeeze(P(tmp_axes[1], Xf(i))), 1) for i in x0]
+        y_indices = [_gendist(np.squeeze(P(tmp_axes[1], Xf(i))), 1) for i in x0]
     except:
-        idx = _gendist(P(tmp_axes[1], Xf(x0)), 1)
+        y_indices = _gendist(P(tmp_axes[1], Xf(x0)), 1)
 
-    y0 = Yr(tmp_axes[1])[np.squeeze(idx)]
+    y0 = Yr(tmp_axes[1])[np.squeeze(y_indices)]
 
     if noise is False:
         return np.column_stack([x0,y0])
