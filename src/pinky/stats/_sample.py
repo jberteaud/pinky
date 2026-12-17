@@ -69,10 +69,12 @@ def sample(P_num, n_samples, **kwargs):
 
     y0 = Yr(tmp_axes[1])[np.squeeze(y_indices)]
 
+    samples = np.column_stack([x0,y0])
+
     if noise is False:
-        return np.column_stack([x0,y0])
+        return samples
     else:
-        return _add_noise(np.column_stack([x0,y0]), rng=rng)
+        return _add_noise(samples, rng=rng)
 
 def _add_noise(X, rng=None):
 
