@@ -7,9 +7,10 @@ from pinky import Pinky
 
 t0 = time.time()
 n_peaks = 3
-minima = np.random.uniform(-1, 1, size=(n_peaks, 2))
-sigma = np.random.uniform(0.01, 0.5, size=(n_peaks, 2))
-theta = np.random.uniform(-2 * np.pi, 2 * np.pi, size=n_peaks)
+rng = np.random.default_rng()
+minima = rng.uniform(-1, 1, size=(n_peaks, 2))
+sigma = rng.uniform(0.01, 0.5, size=(n_peaks, 2))
+theta = rng.uniform(-2 * np.pi, 2 * np.pi, size=n_peaks)
 
 p = Pinky()
 p.Gaussian(minima=minima, sigma=sigma, theta=theta)
