@@ -53,8 +53,9 @@ def sample(P_num, n_samples, **kwargs):
         P = lambda xnew, ynew: P0(xnew, ynew).T
         tmp_axes = [np.linspace(0, 1, int(r * P_num.shape[i])) for i in range(1, -1, -1)]
 
-    # Column distribution
-    P_col = P(tmp_axes[1], tmp_axes[0]).sum(1)
+    # Evaluate the interpolated two-dimensional PDF
+    P_grid = np.asarray(P(tmp_axes[1], tmp_axes[0]))
+    P_col = P_grid.sum(axis=1)
 
     # Randomly sample values along x
     idx = _gendist(P_col, n_samples)
