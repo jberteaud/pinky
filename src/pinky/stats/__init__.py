@@ -1,2 +1,2 @@
-from . import functions
-from ._sample import sample
+from pinky.stats import functions
+from pinky.stats._sample import sample

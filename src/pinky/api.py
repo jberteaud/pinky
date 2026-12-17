@@ -1,6 +1,6 @@
 import numpy as np
 
-from . import stats
+from pinky import stats
 
 
 class Pinky:

@@ -1,2 +1,2 @@
-from . import stats
-from .api import Pinky
+from pinky import stats
+from pinky.api import Pinky

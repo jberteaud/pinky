@@ -1,1 +1,1 @@
-from . import _gaussian
+from pinky.stats.functions import _gaussian
