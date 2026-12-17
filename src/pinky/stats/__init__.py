@@ -1,2 +1,2 @@
-from ._sample import sample
 from . import functions
+from ._sample import sample
