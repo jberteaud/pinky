@@ -2,10 +2,8 @@ from typing import Any
 
 import numpy as np
 
-# from pinky import Pinky
 
-
-def dist(self, **kwargs: Any) -> None:
+def dist(self, **kwargs: Any) -> None:  # noqa: ANN001
     N = _chk_bins(self.bins)  # noqa: N806
 
     minima = kwargs.get("minima", np.array([[0.5, 0.5]]))
