@@ -1,22 +1,73 @@
+[build-system]
+requires = ["uv_build>=0.13.12,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+  "build",
+  "mypy",
+  "pre-commit",
+  "ruff",
+  "tox",
+  "twine"
+]
+docs = [
+  "mkdocs",
+  "mkdocs-include-markdown-plugin",
+  "mkdocs-material",
+  "mkdocstrings",
+  "mkdocstrings-python"
+]
+test = [
+  "pytest",
+  "pytest-cov"
+]
+
 [project]
 name = "pinky"
 version = "0.1.0"
 description = "Python implementation of Pinky sampling method"
 readme = "README.md"
 authors = [
-    { name = "Joanna Berteaud", email = "joanna.berteaud@gmail.com" }
+  {name = "Joanna Berteaud", email = "joanna.berteaud@gmail.com"}
 ]
 requires-python = ">=3.12"
 dependencies = [
-	"numpy",
-	"scipy",
-	"packaging",
-	"matplotlib",
+  "numpy",
+  "scipy",
+  "packaging",
+  "matplotlib"
 ]
 
 [project.scripts]
 pinky = "pinky:main"
 
-[build-system]
-requires = ["uv_build>=0.13.12,<0.14.0"]
-build-backend = "uv_build"
+[tool.ruff]
+fix = true
+force-exclude = true
+lint.ignore = [
+  "COM812", # trailing commas (ruff-format recommended)
+  "D203", # no-blank-line-before-class
+  "D212", # multi-line-summary-first-line
+  "D407", # removed dashes lines under sections
+  "D417", # argument description in docstring (unreliable)
+  "FIX002", # consider resolving the issue (JB)
+  "ISC001", # simplify implicit str concatenation (ruff-format recommended)
+  "PLR0913", # too many variables (JB)
+  "T201", # print found (JB)
+  "TD003" # missing issue link (JB)
+]
+lint.per-file-ignores = {"tests*" = [
+  "INP001", # File is part of an implicit namespace package.
+  "S101" # Use of `assert` detected
+]}
+lint.select = [
+  "ALL"
+]
+lint.isort.known-first-party = [
+  "populse"
+]
+lint.mccabe.max-complexity = 18
+lint.pep8-naming.classmethod-decorators = [
+  "classmethod"
+]
