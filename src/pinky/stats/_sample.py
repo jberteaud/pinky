@@ -76,6 +76,27 @@ def sample(P_num, n_samples, **kwargs):
     else:
         return _add_noise(samples, rng=rng)
 
+def _sample_conditional_indices(P_grid, x_indices, rng):
+    """Sample conditional y indices for the selected x-grid rows."""
+
+    y_indices = np.empty(len(x_indices), dtype=int)
+
+    # Group samples sharing the same x-grid row. Stable sorting preserves
+    # their original order within each group.
+    order = np.argsort(x_indices, kind="stable")
+    sorted_x_idxs = x_indices[order]
+
+    used_rows, starts, cnts = np.unique(sorted_x_idxs, return_index=True, return_counts=True)
+
+    # Each conditional grid row is sampled once for all sources assigned
+    # to that row, instead of re-evaluating the spline for every source.
+    for row, start, count in zip(used_rows, starts, cnts, strict=True):
+        positions = order[start:start + count]
+        draws = _gendist(P_grid[row], int(count), rng=rng)
+        y_indices[positions] = np.atleast_1d(draws)
+
+    return y_indices
+
 def _add_noise(X, rng=None):
 
     eps = _variance(X, rng=rng)
