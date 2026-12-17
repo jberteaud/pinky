@@ -55,7 +55,8 @@ lint.ignore = [
   "ISC001", # simplify implicit str concatenation (ruff-format recommended)
   "PLR0913", # too many variables (JB)
   "T201", # print found (JB)
-  "TD003" # missing issue link (JB)
+  "TD003", # missing issue link (JB)
+  "ANN401", # Any with **kwargs (JB)
 ]
 lint.per-file-ignores = {"tests*" = [
   "INP001", # File is part of an implicit namespace package.
