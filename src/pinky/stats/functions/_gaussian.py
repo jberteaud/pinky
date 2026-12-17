@@ -1,8 +1,12 @@
+from typing import Any
+
 import numpy as np
 
+from pinky import Pinky
 
-def dist(self, **kwargs):
-    N = _chk_bins(self.bins)
+
+def dist(self: Pinky, **kwargs: Any) -> None:
+    N = _chk_bins(self.bins)  # noqa: N806
 
     minima = kwargs.get("minima", np.array([[0.5, 0.5]]))
     n_peaks = minima.shape[0]
@@ -16,14 +20,14 @@ def dist(self, **kwargs):
     else:
         x = np.linspace(self.extent[0], self.extent[1], self.bins[0])
         y = np.linspace(self.extent[2], self.extent[3], self.bins[1])
-    XX, YY = np.meshgrid(x, y)
+    XX, YY = np.meshgrid(x, y)  # noqa: N806
 
     # Change parameter to simpler names
     x0 = list(minima[:, 0])
     y0 = list(minima[:, 1])
     sx = list(sigma[:, 0])
     sy = list(sigma[:, 1])
-    AA = list(amplitude)
+    AA = list(amplitude)  # noqa: N806
 
     # Calculate peak structural form
     aa, bb, cc = _shape(sx, sy, theta)
@@ -39,7 +43,9 @@ def dist(self, **kwargs):
         )
 
 
-def _shape(sx, sy, theta):
+def _shape(
+    sx: list | np.ndarray, sy: list | np.ndarray, theta: list | np.ndarray
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     aa = np.zeros(len(sx))
     bb = np.copy(aa)
     cc = np.copy(aa)
@@ -56,8 +62,8 @@ def _shape(sx, sy, theta):
     return aa, bb, cc
 
 
-def _chk_bins(bins):
+def _chk_bins(bins: list | np.ndarray) -> int:
     try:
         return len(bins)
-    except:
+    except:  # noqa: E722
         return 1
