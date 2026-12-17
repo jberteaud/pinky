@@ -7,6 +7,10 @@ def sample(P_num, n_samples, **kwargs):
     # Get key word arguments
     extent = kwargs.get('extent', np.array([-1, 1, -1, 1]))
     noise = kwargs.get('noise', False)
+    rng = kwargs.get('rng', None)
+
+    if rng is None:
+        rng = np.random.default_rng()
 
     if np.any(np.array(P_num.shape) <= 100):
         r = kwargs.get('r', 10)
@@ -68,17 +72,22 @@ def sample(P_num, n_samples, **kwargs):
     if noise is False:
         return np.column_stack([x0,y0])
     else:
-        return _add_noise(np.column_stack([x0,y0]))
+        return _add_noise(np.column_stack([x0,y0]), rng=rng)
 
-def _add_noise(X):
+def _add_noise(X, rng=None):
 
-    eps = _variance(X)
+    eps = _variance(X, rng=rng)
     return X+eps
 
-def _variance(X):
-    return np.random.randn(*X.shape)*X.std(0)**2
+def _variance(X, rng=None):
+    if rng is None:
+        rng = np.random.default_rng()
+    return rng.normal(size=X.shape)*X.std(0)**2
 
-def _gendist(P, n):
+def _gendist(P, n, rng=None):
+    if rng is None:
+        rng = np.random.default_rng()
+
     if np.any(P < 0):
         raise AttributeError('''
         All elements of P must be positive.''')
@@ -90,7 +99,7 @@ def _gendist(P, n):
     Pcum = np.cumsum(Pnorm)
 
     # Create random matrix
-    R = np.random.rand(1, n)
+    R = rng.random((1, n))
 
     # Calculate output matrix
     V = np.arange(P.shape[0], dtype=int)
