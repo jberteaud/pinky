@@ -59,7 +59,6 @@ def sample(P_num, n_samples, **kwargs):
     # Randomly sample values along x
     idx = _gendist(P_col, n_samples)
     x0 = Xr(tmp_axes[0])[idx]
-    [P(tmp_axes[1], Xf(i)) for i in x0]
 
     # Randomly sample values along y
     try:
