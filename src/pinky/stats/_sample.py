@@ -8,6 +8,7 @@ def sample(P_num, n_samples, **kwargs):
     extent = kwargs.get('extent', np.array([-1, 1, -1, 1]))
     noise = kwargs.get('noise', False)
     rng = kwargs.get('rng', None)
+    conditional = kwargs.get('conditional', True)
 
     if rng is None:
         rng = np.random.default_rng()
@@ -61,13 +62,22 @@ def sample(P_num, n_samples, **kwargs):
     x_indices = _gendist(P_col, n_samples, rng=rng)
     x0 = Xr(tmp_axes[0])[x_indices]
 
-    # Randomly sample values along y
-    try:
-        y_indices = [_gendist(np.squeeze(P(tmp_axes[1], Xf(i))), 1, rng=rng) for i in x0]
-    except:
-        y_indices = _gendist(P(tmp_axes[1], Xf(x0)), 1, rng=rng)
-
-    y0 = Yr(tmp_axes[1])[np.squeeze(y_indices)]
+    if not conditional:
+        # Randomly sample values along y
+        try:
+            y_indices = [_gendist(np.squeeze(P(tmp_axes[1], Xf(i))), 1, rng=rng) for i in x0]
+        except:
+            y_indices = _gendist(P(tmp_axes[1], Xf(x0)), 1, rng=rng)
+        y0 = Yr(tmp_axes[1])[np.squeeze(y_indices)]
+    else:
+        x_indices = np.atleast_1d(x_indices).astype(int)
+        # Sample y from the conditional distribution associated with each x.
+        y_indices = _sample_conditional_indices(
+            P_grid,
+            x_indices,
+            rng,
+        )
+        y0 = Yr(tmp_axes[1])[y_indices]
 
     samples = np.column_stack([x0,y0])
 
