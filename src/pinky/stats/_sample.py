@@ -1,10 +1,12 @@
+from typing import Any
+
 import numpy as np
 import scipy
 from packaging.version import Version
 from scipy.interpolate import RectBivariateSpline, interp1d, interp2d
 
 
-def sample(P_num, n_samples, **kwargs):
+def sample(p_num: np.ndarray, n_samples: int, **kwargs: Any) -> np.ndarray:
     # Get key word arguments
     extent = kwargs.get("extent", np.array([-1, 1, -1, 1]))
     noise = kwargs.get("noise", False)
@@ -14,7 +16,7 @@ def sample(P_num, n_samples, **kwargs):
     if rng is None:
         rng = np.random.default_rng()
 
-    if np.any(np.array(P_num.shape) <= 100):
+    if np.any(np.array(p_num.shape) <= 100):  # noqa: PLR2004
         r = kwargs.get("r", 10)
     else:
         r = kwargs.get("r", 1)
@@ -23,66 +25,69 @@ def sample(P_num, n_samples, **kwargs):
     extent = [[extent[0], extent[1]], [extent[2], extent[3]]]
 
     # Check valid probability distribution was passed
-    _check_dist(P_num)
+    _check_dist(p_num)
 
     # Build axes
-    axes = [np.linspace(extent[i][0], extent[i][1], P_num.T.shape[i]) for i in range(2)]
+    axes = [np.linspace(extent[i][0], extent[i][1], p_num.T.shape[i]) for i in range(2)]
     tmp_axes = [np.linspace(0, 1, axes[i].shape[0]) for i in range(2)]
 
     # Create forward scale transformers,  range --> [0,1]
-    Xf = interp1d(axes[0], tmp_axes[0])
-    Yf = interp1d(axes[1], tmp_axes[1])
+    xf = interp1d(axes[0], tmp_axes[0])
+    yf = interp1d(axes[1], tmp_axes[1])
 
     # Create reverse scale transformers, [0, 1] --> range
-    Xr = interp1d(tmp_axes[0], axes[0])
-    Yr = interp1d(tmp_axes[1], axes[1])
+    xr = interp1d(tmp_axes[0], axes[0])
+    yr = interp1d(tmp_axes[1], axes[1])
 
     # Build interpolated P distribution
     if r < 1:
-        raise AttributeError("""
-        Resolution factor must be int type >= 1.""")
-    if type(r) != int:
-        raise TypeError("""
-        Resolution factor should be of type integer.""")
+        err_msg = "Resolution factor must be int type >= 1."
+        raise AttributeError(err_msg)
+    if type(r) is not int:
+        err_msg = "Resolution factor should be of type integer."
+        raise TypeError(err_msg)
 
     # Interpolate probability density on reduced scale coordinates
     # and edefining axes with resolution factor
     if Version(scipy.__version__) <= Version("1.14"):
-        P = interp2d(Yf(axes[1]), Xf(axes[0]), P_num.T)
-        tmp_axes = [np.linspace(0, 1, int(r * P_num.T.shape[i])) for i in range(2)]
+        p = interp2d(yf(axes[1]), xf(axes[0]), p_num.T)
+        tmp_axes = [np.linspace(0, 1, int(r * p_num.T.shape[i])) for i in range(2)]
     else:
-        P0 = RectBivariateSpline(Yf(axes[1]), Xf(axes[0]), P_num, kx=1, ky=1)
-        P = lambda xnew, ynew: P0(xnew, ynew).T
+        p0 = RectBivariateSpline(yf(axes[1]), xf(axes[0]), p_num, kx=1, ky=1)
+
+        def p(xnew: np.ndarray, ynew: np.ndarray) -> np.ndarray:
+            return p0(xnew, ynew).T
+
         tmp_axes = [
-            np.linspace(0, 1, int(r * P_num.shape[i])) for i in range(1, -1, -1)
+            np.linspace(0, 1, int(r * p_num.shape[i])) for i in range(1, -1, -1)
         ]
 
     # Evaluate the interpolated two-dimensional PDF
-    P_grid = np.asarray(P(tmp_axes[1], tmp_axes[0]))
-    P_col = P_grid.sum(axis=1)
+    p_grid = np.asarray(p(tmp_axes[1], tmp_axes[0]))
+    p_col = p_grid.sum(axis=1)
 
     # Randomly sample values along x
-    x_indices = _gendist(P_col, n_samples, rng=rng)
-    x0 = Xr(tmp_axes[0])[x_indices]
+    x_indices = _gendist(p_col, n_samples, rng=rng)
+    x0 = xr(tmp_axes[0])[x_indices]
 
     if not conditional:
         # Randomly sample values along y
         try:
             y_indices = [
-                _gendist(np.squeeze(P(tmp_axes[1], Xf(i))), 1, rng=rng) for i in x0
+                _gendist(np.squeeze(p(tmp_axes[1], xf(i))), 1, rng=rng) for i in x0
             ]
-        except:
-            y_indices = _gendist(P(tmp_axes[1], Xf(x0)), 1, rng=rng)
-        y0 = Yr(tmp_axes[1])[np.squeeze(y_indices)]
+        except:  # noqa: E722
+            y_indices = _gendist(p(tmp_axes[1], xf(x0)), 1, rng=rng)
+        y0 = yr(tmp_axes[1])[np.squeeze(y_indices)]
     else:
         x_indices = np.atleast_1d(x_indices).astype(int)
         # Sample y from the conditional distribution associated with each x.
         y_indices = _sample_conditional_indices(
-            P_grid,
+            p_grid,
             x_indices,
             rng,
         )
-        y0 = Yr(tmp_axes[1])[y_indices]
+        y0 = yr(tmp_axes[1])[y_indices]
 
     samples = np.column_stack([x0, y0])
 
@@ -91,7 +96,9 @@ def sample(P_num, n_samples, **kwargs):
     return _add_noise(samples, rng=rng)
 
 
-def _sample_conditional_indices(P_grid, x_indices, rng):
+def _sample_conditional_indices(
+    p_grid: np.ndarray, x_indices: np.ndarray, rng: np.random.Generator | None = None
+) -> np.ndarray:
     """Sample conditional y indices for the selected x-grid rows."""
     y_indices = np.empty(len(x_indices), dtype=int)
 
@@ -108,50 +115,52 @@ def _sample_conditional_indices(P_grid, x_indices, rng):
     # to that row, instead of re-evaluating the spline for every source.
     for row, start, count in zip(used_rows, starts, cnts, strict=True):
         positions = order[start : start + count]
-        draws = _gendist(P_grid[row], int(count), rng=rng)
+        draws = _gendist(p_grid[row], int(count), rng=rng)
         y_indices[positions] = np.atleast_1d(draws)
 
     return y_indices
 
 
-def _add_noise(X, rng=None):
-    eps = _variance(X, rng=rng)
-    return X + eps
+def _add_noise(x: np.ndarray, rng: np.random.Generator | None = None) -> np.ndarray:
+    eps = _variance(x, rng=rng)
+    return x + eps
 
 
-def _variance(X, rng=None):
+def _variance(x: np.ndarray, rng: np.random.Generator | None = None) -> np.ndarray:
     if rng is None:
         rng = np.random.default_rng()
-    return rng.normal(size=X.shape) * X.std(0) ** 2
+    return rng.normal(size=x.shape) * x.std(0) ** 2
 
 
-def _gendist(P, n, rng=None):
+def _gendist(
+    p: np.ndarray, n: int, rng: np.random.Generator | None = None
+) -> np.ndarray:
     if rng is None:
         rng = np.random.default_rng()
 
-    if np.any(P < 0):
-        raise AttributeError("""
-        All elements of P must be positive.""")
+    if np.any(p < 0):
+        err_msg = "All elements of P must be positive."
+        raise AttributeError(err_msg)
 
     # Normalize P
-    Pnorm = np.append(0, P) / P.sum()
+    pnorm = np.append(0, p) / p.sum()
 
     # Create cumulative distribution
-    Pcum = np.cumsum(Pnorm)
+    pcum = np.cumsum(pnorm)
 
     # Create random matrix
-    R = rng.random((1, n))
+    r = rng.random((1, n))
 
     # Calculate output matrix
-    V = np.arange(P.shape[0], dtype=int)
-    idx = np.digitize(R, Pcum) - 1
-    return np.squeeze(V[idx.astype(int)].reshape(n))
+    v = np.arange(p.shape[0], dtype=int)
+    idx = np.digitize(r, pcum) - 1
+    return np.squeeze(v[idx.astype(int)].reshape(n))
 
 
-def _check_dist(P):
-    if len(P.shape) != 2:
-        raise AttributeError("""
-        Input distribution must be an N x M matrix.""")
-    if np.any(P < 0):
-        raise AttributeError("""
-        All input probability values must be positive.""")
+def _check_dist(p: np.ndarray) -> None:
+    if len(p.shape) != 2:  # noqa: PLR2004
+        err_msg = "Input distribution must be an N x M matrix."
+        raise AttributeError(err_msg)
+    if np.any(p < 0):
+        err_msg = "All input probability values must be positive."
+        raise AttributeError(err_msg)
