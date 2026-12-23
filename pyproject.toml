@@ -43,6 +43,10 @@ dependencies = [
 [project.scripts]
 pinky = "pinky:main"
 
+[project.urls]
+source = "https://github.com/jberteaud/pinky"
+original = "https://github.com/pgromano/pinky"
+
 [tool.ruff]
 fix = true
 force-exclude = true
