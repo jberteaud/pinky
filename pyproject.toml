@@ -29,7 +29,8 @@ version = "0.1.0"
 description = "Python implementation of Pinky sampling method"
 readme = "README.md"
 authors = [
-  {name = "Joanna Berteaud", email = "joanna.berteaud@gmail.com"}
+  {name = "Joanna Berteaud", email = "joanna.berteaud@gmail.com"},
+  {name = "Pablo Romano"}
 ]
 requires-python = ">=3.12"
 dependencies = [
